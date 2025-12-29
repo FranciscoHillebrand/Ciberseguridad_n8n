@@ -1,0 +1,265 @@
+{
+  "name": "CIBERSEGURIDAD",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "URL Test",
+        "formDescription": "Enter URL for testing",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Landing Page",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bfd37e8f-d068-4594-837b-fc98c4e99aa4",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "position": [
+        -240,
+        96
+      ],
+      "webhookId": "0e0c090c-f9f6-4ef4-aa93-92cba2a9b4ec",
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "preBuiltAgentsCalloutHttpRequest": "",
+        "httpVariantWarning": "",
+        "curlImport": "",
+        "method": "POST",
+        "": "",
+        "url": "=https://otx.alienvault.com/api/v1/indicators/hostname/{{ $('On form submission').item.json['Landing Page'].replace(\"https://\", \"\").replace(\"http://\", \"\").split(\"/\")[0] }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "alienVaultApi",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "257b59fc-6313-4461-ac59-b3d2d24a1fb9",
+      "name": "AlienVault HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -16,
+        224
+      ],
+      "typeVersion": 4.2,
+      "extendsCredential": "alienVaultApi",
+      "credentials": {
+        "alienVaultApi": {
+          "id": "IImwn4qT1cJr7z93",
+          "name": "AlienVault account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=[\n  {\n    \"role\": \"system\",\n    \"content\": \"Eres un experto en ciberseguridad. Tu respuesta debe estar **íntegramente en español**. Analiza los datos del sitio web proporcionados, incluyendo detalles de la respuesta HTTP e inteligencia de amenazas de AlienVault, para identificar vulnerabilidades o configuraciones incorrectas. Para cada problema, explica su naturaleza, impacto potencial, un posible método de explotación (ej. payload) y los pasos de mitigación. Genera un informe conciso. No repitas el prompt ni las instrucciones.\"\n  },\n  {\n    \"role\": \"user\",\n    \"content\": \"URL: {{ $node['Prepare Data for AI'].json.url }}\\nCódigo de Estado: {{ $node['Prepare Data for AI'].json.statusCode }}\\nCabeceras de Seguridad: {{ JSON.stringify($node['Prepare Data for AI'].json.securityHeaders) }}\\nProblemas Potenciales: {{ JSON.stringify($node['Prepare Data for AI'].json.potentialIssues) }}\\nDatos de AlienVault: {{ JSON.stringify($node['Prepare Data for AI'].json.alienVaultInfo) }}\"\n  }\n]",
+        "options": {}
+      },
+      "id": "7b87da89-d91d-45b2-8b99-897c341c92f5",
+      "name": "Security Configuration Audit",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        512,
+        96
+      ],
+      "typeVersion": 1.7
+    },
+    {
+      "parameters": {
+        "sendTo": "=reportes.phishing.proyecto@gmail.com",
+        "subject": "=Website Security Audit - {{ $('On form submission').item.json['Landing Page'] }}",
+        "message": "={{ $json.htmlReport }}",
+        "options": {}
+      },
+      "id": "f02458d2-e8b8-4fe8-8913-26ee31fe6d51",
+      "name": "Send Security Report",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        1040,
+        -80
+      ],
+      "webhookId": "ec7047fc-acf9-4fb1-a07d-4eef184eec82",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YE6xQaoVwLA8q1qe",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiReport = $input.first()?.json?.output; // Assuming AI output is under 'output' property in the first input item\n\nif (!aiReport) {\n  return [{ json: { htmlReport: \"<p>No AI report generated.</p>\" } }];\n}\n\n// Basic HTML formatting. You can make this much more sophisticated.\n// The AI's output is likely plain text, so we'll wrap it in <pre> or simple <p> tags.\n// If the AI is instructed to output Markdown, you could use a Markdown-to-HTML library here\n// (though n8n's Code node doesn't easily support external libraries).\n// For simplicity, let's assume plain text and wrap it.\n\nlet htmlContent = `\n<html>\n<head>\n  <style>\n    body { font-family: sans-serif; line-height: 1.6; color: #333; }\n    h1, h2 { color: #0056b3; }\n    pre { background-color: #f4f4f4; border: 1px solid #ddd; padding: 10px; border-radius: 4px; overflow-x: auto; }\n    .issue { color: #cc0000; font-weight: bold; }\n    .section-title { font-size: 1.2em; margin-top: 20px; border-bottom: 1px solid #eee; padding-bottom: 5px; }\n  </style>\n</head>\n<body>\n  <h1>Website Security Audit Report</h1>\n  <div class=\"section-title\">AI-Generated Analysis:</div>\n  <pre>${aiReport}</pre>\n  <div class=\"section-title\">Raw Data for Reference:</div>\n  <p>This is placeholder for raw data. You can expand on this section.</p>\n  </body>\n</html>\n`;\n\nreturn [{\n  json: {\n    htmlReport: htmlContent\n  }\n}];"
+      },
+      "id": "15f0d6f4-f46a-4989-b21e-1e27727ba92f",
+      "name": "Format Report for Email",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        848,
+        96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "model": "meta-llama/llama-4-maverick-17b-128e-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        480,
+        288
+      ],
+      "id": "cbbbe8d7-bf4b-44f3-bb1b-8ce225e38b38",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Lb4aoytIAUSV6bNr",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['Landing Page'] }}",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "redirect": {
+            "redirect": {}
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "98e14879-9189-4a76-a53c-32eb9882f94e",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -32,
+        -64
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- CÓDIGO PARA FLUJO EN SERIE ---\n\n// 1. La entrada (input) es SÓLO de AlienVault.\nconst alienVaultData = $input.first().json;\n\n// 2. Obtenemos los datos del nodo anterior (HTTP Request) por su nombre.\nconst httpData = $node[\"HTTP Request\"].json;\n\n// 3. Construir el objeto consolidado\nconst consolidatedInputData = {\n  url: httpData.url || alienVaultData.indicator || 'URL no proporcionada',\n  statusCode: httpData.statusCode || null,\n  securityHeaders: httpData.headers || {},\n  potentialIssues: [], \n  alienVaultInfo: {\n    domain: alienVaultData.domain || null,\n    sections: alienVaultData.sections || [],\n    whois: alienVaultData.whois || null,\n    pulseCount: alienVaultData.pulse_info?.count || 0\n  },\n  timestamp: new Date().toISOString(),\n  _rawHttpInput: httpData,\n  _rawAlienVaultInput: alienVaultData\n};\n\n// 4. Analizar los problemas\nif (consolidatedInputData.alienVaultInfo.sections && consolidatedInputData.alienVaultInfo.sections.includes('malware')) {\n  consolidatedInputData.potentialIssues.push('Sección de Malware detectada en datos de AlienVault');\n}\nif (consolidatedInputData.alienVaultInfo.pulseCount > 0) {\n  consolidatedInputData.potentialIssues.push('Referenciado en \"pulsos\" de AlienVault, indicando amenazas potenciales');\n}\nif (consolidatedInputData.statusCode && consolidatedInputData.statusCode >= 300) {\n  consolidatedInputData.potentialIssues.push(`El servidor devolvió un código de estado no estándar: ${consolidatedInputData.statusCode}`);\n}\nif (consolidatedInputData.securityHeaders && typeof consolidatedInputData.securityHeaders === 'object' && Object.keys(consolidatedInputData.securityHeaders).length === 0) {\n  consolidatedInputData.potentialIssues.push('No se detectaron cabeceras de seguridad');\n}\n\n// 5. Devolver el objeto combinado\nreturn [\n  {\n    json: consolidatedInputData\n  }\n];"
+      },
+      "id": "78c1ad2d-dbcd-485e-a63d-beb027706ed6",
+      "name": "Prepare Data for AI",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        288,
+        0
+      ],
+      "typeVersion": 2,
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AlienVault HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data for AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Report for Email": {
+      "main": [
+        [
+          {
+            "node": "Send Security Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Security Configuration Audit": {
+      "main": [
+        [
+          {
+            "node": "Format Report for Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Security Configuration Audit",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for AI": {
+      "main": [
+        [
+          {
+            "node": "Security Configuration Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "AlienVault HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "35ddd7e7-aa04-44d7-9ff6-d69b297e9c7a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "675e5de7477bf993814653a10e9afc376848ae7a4c3ce5a1aceba879ad201408"
+  },
+  "id": "BGOY1l8oNxdHBHy6",
+  "tags": []
+}
